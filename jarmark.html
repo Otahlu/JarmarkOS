@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NoxWorks Jarmark OS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script type="text/javascript" src="https://unpkg.com/qr-code-styling@1.5.0/lib/qr-code-styling.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: { 850: '#1e293b', 950: '#020617' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%; background: #22d3ee; cursor: pointer; margin-top: -6px; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans h-screen flex flex-col overflow-hidden selection:bg-cyan-500/30">
+
+    <!-- NAVBAR -->
+    <div class="h-16 border-b border-slate-800 flex items-center justify-between px-4 md:px-6 shrink-0 bg-slate-950 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-600 to-blue-700 flex items-center justify-center font-bold text-white text-sm shadow-lg shadow-cyan-900/40">N</div>
+            <div class="font-bold tracking-wide text-slate-100">NOXWORKS<span class="text-cyan-500">.OS</span></div>
+        </div>
+
+        <div id="discount-badge" class="hidden px-4 py-1 bg-red-900/20 border border-red-900/50 text-red-400 text-xs font-bold rounded-full animate-pulse items-center gap-2">
+            <i data-lucide="percent" class="w-3 h-3"></i> SLEVA <span id="discount-val">0</span>%
+        </div>
+
+        <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button onclick="switchView('pos')" id="btn-pos" class="px-4 py-2 rounded-lg text-sm font-bold transition-all bg-slate-800 text-cyan-400 shadow-sm">Pokladna</button>
+            <button onclick="switchView('admin')" id="btn-admin" class="px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-300">Admin</button>
+        </div>
+    </div>
+
+    <!-- CONTENT AREA -->
+    <div class="flex-1 overflow-hidden relative">
+        
+        <!-- POS VIEW -->
+        <div id="view-pos" class="flex h-full flex-col md:flex-row">
+            <!-- Left: Catalog -->
+            <div class="flex-1 flex flex-col min-w-0">
+                <div class="p-4 md:p-6 flex gap-4 items-center border-b md:border-b-0 border-slate-800 overflow-x-auto">
+                    <div class="relative flex-1 min-w-[200px]">
+                        <i data-lucide="search" class="absolute left-3 top-3 text-slate-600 w-4 h-4"></i>
+                        <input id="search-input" oninput="handleSearch(this.value)" placeholder="Hledat (nebo napiš 'akce 20' / 'reset')..." class="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-white outline-none focus:border-cyan-900 transition-all placeholder:text-slate-700">
+                    </div>
+                    <div class="flex gap-2 ml-auto shrink-0">
+                        <button onclick="setCategory('3d')" id="cat-3d" class="px-3 py-2 rounded-xl text-sm font-bold border bg-cyan-950/30 border-cyan-900 text-cyan-400">3D</button>
+                        <button onclick="setCategory('popcorn')" id="cat-pop" class="px-3 py-2 rounded-xl text-sm font-bold border border-transparent text-slate-500 hover:text-slate-300">Pop</button>
+                        <button onclick="setCategory('scan')" id="cat-scan" class="px-3 py-2 rounded-xl text-sm font-bold border border-transparent text-slate-500 hover:text-slate-300 flex items-center gap-1"><i data-lucide="scan-face" class="w-4 h-4"></i> Sken</button>
+                    </div>
+                </div>
+                <div id="catalog-grid" class="flex-1 overflow-y-auto px-4 md:px-6 pb-24 md:pb-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 content-start">
+                    <!-- Products inserted here via JS -->
+                </div>
+            </div>
+
+            <!-- Right: Cart -->
+            <div class="md:w-96 w-full bg-slate-900 border-l border-slate-800 flex flex-col shrink-0 h-[40vh] md:h-full absolute md:relative bottom-0 z-30 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] md:shadow-none">
+                <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900">
+                    <h2 class="font-bold text-slate-200 flex items-center gap-2"><i data-lucide="shopping-cart" class="w-4 h-4"></i> Košík</h2>
+                    <button onclick="clearCart()" class="text-xs text-slate-500 hover:text-red-400 transition-colors">Vyčistit</button>
+                </div>
+                <div id="cart-items" class="flex-1 overflow-y-auto p-4 space-y-3">
+                    <!-- Cart items inserted here -->
+                </div>
+                <div class="p-4 bg-slate-900 border-t border-slate-800 pb-8 md:pb-4">
+                    <div class="flex justify-between items-end mb-4">
+                        <span class="text-slate-500 text-sm">Celkem</span>
+                        <span class="text-3xl font-bold text-white" id="cart-total">0 Kč</span>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button onclick="openCustomAmount()" class="col-span-1 py-3 md:py-4 bg-slate-800 hover:bg-slate-700 rounded-xl flex items-center justify-center text-slate-400 hover:text-white transition-colors"><i data-lucide="calculator"></i></button>
+                        <button onclick="openPayment()" id="btn-pay" disabled class="col-span-3 py-3 md:py-4 bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-800 disabled:text-slate-600 text-black font-bold rounded-xl shadow-lg shadow-cyan-900/20 transition-all active:scale-95">ZAPLATIT</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN VIEW -->
+        <div id="view-admin" class="hidden h-full overflow-y-auto p-6">
+            <div class="max-w-6xl mx-auto space-y-8 pb-10">
+                <!-- Header & Backup -->
+                <div class="flex flex-col md:flex-row justify-between md:items-end gap-4 border-b border-slate-800 pb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white mb-1">Centrum Správy</h2>
+                        <p class="text-slate-500 text-xs">Export a správa dat.</p>
+                    </div>
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="resetSalesData()" class="px-4 py-2 bg-red-900/20 hover:bg-red-900/40 border border-red-900/50 text-red-400 rounded-lg text-sm font-bold flex items-center gap-2 transition-colors">
+                            <i data-lucide="trash" class="w-4 h-4"></i> Resetovat Tržby
+                        </button>
+                        <button onclick="exportData()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sm font-bold flex items-center gap-2 text-white transition-colors">
+                            <i data-lucide="save" class="w-4 h-4"></i> Zálohovat (JSON)
+                        </button>
+                        <label class="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sm font-bold flex items-center gap-2 cursor-pointer text-white transition-colors">
+                            <i data-lucide="upload" class="w-4 h-4"></i> Obnovit
+                            <input type="file" accept=".json" class="hidden" onchange="importData(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Discount Management -->
+                <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <h3 class="font-bold text-lg mb-4 text-white flex items-center gap-2"><i data-lucide="percent" class="w-5 h-5 text-red-400"></i> Správa Slev</h3>
+                    <div class="flex flex-wrap gap-4 items-center">
+                        <button onclick="setAdminDiscount(0)" class="px-4 py-2 bg-slate-800 border border-slate-600 rounded-lg text-white hover:bg-slate-700 transition-colors text-sm font-bold">RESET</button>
+                        <button onclick="setAdminDiscount(10)" class="px-4 py-2 bg-red-900/20 border border-red-900/50 text-red-400 rounded-lg hover:bg-red-900/40 transition-colors text-sm font-bold">-10%</button>
+                        <button onclick="setAdminDiscount(20)" class="px-4 py-2 bg-red-900/20 border border-red-900/50 text-red-400 rounded-lg hover:bg-red-900/40 transition-colors text-sm font-bold">-20%</button>
+                        <div class="flex items-center gap-2 bg-slate-950 rounded-lg border border-slate-800 px-3 py-1">
+                            <input type="number" id="admin-discount-input" placeholder="0" class="w-12 bg-transparent text-white text-center outline-none text-sm font-bold">
+                            <span class="text-slate-500 text-xs">%</span>
+                            <button onclick="setAdminDiscount(document.getElementById('admin-discount-input').value)" class="ml-2 text-cyan-400 hover:text-cyan-300"><i data-lucide="check" class="w-4 h-4"></i></button>
+                        </div>
+                        <span class="text-xs text-slate-500 ml-auto">Aktuální sleva: <span id="admin-current-discount" class="text-white font-bold">0%</span></span>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-2">Celková Tržba</div>
+                        <div class="text-3xl font-bold text-white" id="stats-revenue">0 Kč</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-2">Hodnota Skladu</div>
+                        <div class="text-3xl font-bold text-green-400" id="stats-inventory-value">0 Kč</div>
+                        <div class="text-[10px] text-slate-600 mt-1">Bez položek "Sken" a "Popcorn"</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-2">Kusů Skladem</div>
+                        <div class="text-3xl font-bold text-blue-400" id="stats-stock-count">0</div>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-2">Prodáno Kusů</div>
+                        <div class="text-3xl font-bold text-cyan-400" id="stats-sold-count">0</div>
+                    </div>
+                </div>
+
+                <!-- Config Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Config -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl h-fit">
+                        <h3 class="font-bold text-lg mb-4 text-white">Nastavení Obchodu</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-xs text-slate-500 uppercase font-bold">Název Obchodu</label>
+                                <input id="conf-name" onchange="updateConfig('shopName', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-white mt-1">
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500 uppercase font-bold">IBAN</label>
+                                <input id="conf-iban" onchange="updateConfig('iban', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-white mt-1 font-mono">
+                            </div>
+                            <div class="pt-4 border-t border-slate-800">
+                                <button onclick="downloadCSV()" class="w-full text-slate-400 hover:text-white flex items-center justify-center gap-2 text-sm border border-slate-700 px-4 py-2 rounded-lg transition-colors">
+                                    <i data-lucide="download" class="w-4 h-4"></i> Stáhnout CSV prodejů
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- QR Settings -->
+                    <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl h-fit">
+                        <h3 class="font-bold text-lg mb-4 text-white">Vzhled QR Kódu</h3>
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="text-xs text-slate-500 uppercase font-bold">Barva Bodů</label>
+                                    <div class="flex gap-2 mt-1">
+                                        <input type="color" id="conf-qr-color" onchange="updateConfig('qrColor', this.value)" class="bg-transparent h-10 w-full cursor-pointer rounded border border-slate-700">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-500 uppercase font-bold">Barva Rohů</label>
+                                    <div class="flex gap-2 mt-1">
+                                        <input type="color" id="conf-qr-eye-color" onchange="updateConfig('qrEyeColor', this.value)" class="bg-transparent h-10 w-full cursor-pointer rounded border border-slate-700">
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500 uppercase font-bold">Styl Kódu</label>
+                                <select id="conf-qr-style" onchange="updateConfig('qrDotStyle', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded p-2 text-white mt-1">
+                                    <option value="square">Klasické čtverce</option>
+                                    <option value="dots">Tečky (Dots)</option>
+                                    <option value="rounded">Zaoblené</option>
+                                    <option value="classy">Classy</option>
+                                    <option value="classy-rounded">Classy Rounded</option>
+                                    <option value="extra-rounded">Extra Rounded</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs text-slate-500 uppercase font-bold">Logo v QR Kódu</label>
+                                <div class="flex items-center gap-4 mt-1">
+                                    <div class="w-16 h-16 bg-white rounded-lg flex items-center justify-center overflow-hidden border border-slate-700 shrink-0">
+                                        <img id="conf-qr-logo-preview" src="" class="w-full h-full object-contain hidden">
+                                        <i data-lucide="image" id="conf-qr-logo-placeholder" class="text-slate-400"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 w-fit mb-2 transition-colors">
+                                            <i data-lucide="upload" class="w-3 h-3"></i> Nahrát Logo
+                                            <input type="file" accept="image/*" class="hidden" onchange="handleQrLogoUpload(this)">
+                                        </label>
+                                        <button onclick="removeQrLogo()" class="text-xs text-red-400 hover:text-red-300">Odstranit logo</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analysis Table -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="p-6 border-b border-slate-800"><h3 class="font-bold text-lg text-white">Analýza Produktů</h3></div>
+                    <div class="max-h-64 overflow-y-auto">
+                        <table class="w-full text-left text-sm text-slate-400">
+                            <thead class="bg-slate-950 text-slate-500 uppercase text-xs sticky top-0 font-bold">
+                                <tr>
+                                    <th class="p-4">Produkt</th>
+                                    <th class="p-4">Prodáno (ks)</th>
+                                    <th class="p-4">Skladem (ks)</th>
+                                    <th class="p-4 text-right">Hodnota Skladu</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analysis-list" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Inventory List -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-white">Editor Skladu</h3>
+                        <button onclick="createProduct()" class="bg-cyan-600 hover:bg-cyan-500 text-black px-4 py-2 rounded-lg font-bold text-sm flex gap-2 items-center">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Nový
+                        </button>
+                    </div>
+                    <div id="inventory-list" class="divide-y divide-slate-800/50 max-h-[500px] overflow-y-auto"></div>
+                </div>
+
+                <!-- History -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                    <div class="p-6 border-b border-slate-800"><h3 class="font-bold text-lg text-white">Historie Transakcí</h3></div>
+                    <div class="max-h-96 overflow-y-auto">
+                        <table class="w-full text-left text-sm text-slate-400">
+                            <thead class="bg-slate-950 text-slate-500 uppercase text-xs sticky top-0">
+                                <tr><th class="p-4">Čas</th><th class="p-4">Položky</th><th class="p-4">Cena</th><th class="p-4 text-right">Akce</th></tr>
+                            </thead>
+                            <tbody id="history-list" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="modal-image-tweak" class="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[100] hidden">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-white">Upravit zobrazení</h3>
+                <button onclick="closeModal('modal-image-tweak')"><i data-lucide="x" class="text-slate-500 hover:text-white"></i></button>
+            </div>
+            <div class="w-full h-48 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative mb-6 flex items-center justify-center">
+                <img id="tweak-preview" src="" class="w-full h-full object-cover transition-all duration-75">
+            </div>
+            <div class="space-y-4">
+                <div><label class="text-xs text-slate-500 uppercase font-bold flex justify-between">Zoom <span id="tweak-val-scale">1x</span></label><input type="range" min="1" max="3" step="0.1" id="tweak-scale" oninput="updateTweakPreview()" class="w-full mt-1"></div>
+                <div><label class="text-xs text-slate-500 uppercase font-bold flex justify-between">Posun X <span id="tweak-val-x">50%</span></label><input type="range" min="0" max="100" step="1" id="tweak-x" oninput="updateTweakPreview()" class="w-full mt-1"></div>
+                <div><label class="text-xs text-slate-500 uppercase font-bold flex justify-between">Posun Y <span id="tweak-val-y">50%</span></label><input type="range" min="0" max="100" step="1" id="tweak-y" oninput="updateTweakPreview()" class="w-full mt-1"></div>
+                <div class="pt-4 border-t border-slate-800 flex flex-col gap-2">
+                    <button onclick="setAsCover()" class="w-full py-2 bg-yellow-600/20 hover:bg-yellow-600/30 border border-yellow-600/50 text-yellow-500 rounded-lg font-bold text-sm flex items-center justify-center gap-2"><i data-lucide="star" class="w-4 h-4"></i> Nastavit jako Hlavní Obal</button>
+                    <button onclick="saveImageTweak()" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-black rounded-lg font-bold">Uložit úpravy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-variant" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden"><div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl"><div class="p-4 border-b border-slate-800 flex justify-between bg-slate-950"><h3 class="font-bold text-lg text-white" id="variant-title"></h3><button onclick="closeModal('modal-variant')"><i data-lucide="x" class="text-slate-500"></i></button></div><div id="variant-list" class="p-4 grid gap-3 max-h-[60vh] overflow-y-auto"></div></div></div>
+
+    <div id="modal-payment" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 hidden"><div class="bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl max-w-4xl w-full flex flex-col md:flex-row overflow-hidden h-[80vh]"><div class="flex-1 p-8 bg-slate-800 flex flex-col justify-between border-r border-slate-700"><div><h2 class="text-lg font-bold text-slate-400 uppercase tracking-widest mb-1">K úhradě</h2><div class="text-5xl font-bold text-white mb-8"><span id="pay-total">0</span> <span class="text-2xl text-slate-500 font-normal">Kč</span></div><div class="space-y-4"><div class="flex justify-between items-center bg-slate-700/50 p-3 rounded-xl"><span class="text-sm text-slate-300">Spropitné <span id="pay-tip-val" class="text-yellow-400 font-bold ml-2">0 Kč</span></span><div class="flex gap-2"><button onclick="addTip(10)" class="bg-slate-600 hover:bg-yellow-600 text-white px-3 py-1 rounded-lg text-xs font-bold">+10</button><button onclick="addTip(20)" class="bg-slate-600 hover:bg-yellow-600 text-white px-3 py-1 rounded-lg text-xs font-bold">+20</button><button onclick="addTip(50)" class="bg-slate-600 hover:bg-yellow-600 text-white px-3 py-1 rounded-lg text-xs font-bold">+50</button><button onclick="resetTip()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button></div></div></div></div><button onclick="closeModal('modal-payment')" class="py-3 text-slate-500 hover:text-white text-sm font-bold uppercase tracking-wider">Zrušit</button></div><div class="flex-[1.5] p-8 bg-slate-900 flex flex-col items-center justify-center relative"><div class="absolute top-6 flex bg-slate-800 p-1 rounded-xl border border-slate-700"><button onclick="setPaymentMethod('cash')" id="btn-method-cash" class="px-6 py-2 rounded-lg text-sm font-bold transition-all bg-green-600 text-white shadow-lg">Hotovost</button><button onclick="setPaymentMethod('qr')" id="btn-method-qr" class="px-6 py-2 rounded-lg text-sm font-bold transition-all text-slate-400 hover:text-white">QR Platba</button></div><div id="pay-content-qr" class="hidden mt-12 w-full flex flex-col items-center text-center"><div id="qr-container" class="bg-white p-4 rounded-2xl mb-4 mx-auto w-fit shadow-xl"></div><p class="text-slate-500 font-mono text-xs" id="pay-iban"></p></div><div id="pay-content-cash" class="mt-12 grid grid-cols-2 gap-4 w-full max-w-xs"><button onclick="calcReturn(200)" class="py-6 bg-slate-800 border border-slate-700 rounded-2xl text-green-400 font-mono text-xl font-bold">200</button><button onclick="calcReturn(500)" class="py-6 bg-slate-800 border border-slate-700 rounded-2xl text-green-400 font-mono text-xl font-bold">500</button><button onclick="calcReturn(1000)" class="py-6 bg-slate-800 border border-slate-700 rounded-2xl text-green-400 font-mono text-xl font-bold">1000</button><button onclick="calcReturn(2000)" class="py-6 bg-slate-800 border border-slate-700 rounded-2xl text-green-400 font-mono text-xl font-bold">2000</button></div><button onclick="finishSale()" id="btn-finish-sale" class="w-full max-w-xs py-4 rounded-xl font-bold text-lg mt-auto shadow-xl active:scale-95 bg-green-600 text-white">POTVRDIT</button></div></div></div>
+
+    <div id="modal-custom" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[60] hidden"><div class="bg-slate-900 border border-slate-700 p-4 rounded-2xl shadow-2xl w-full max-w-xs"><div class="flex justify-between mb-4"><h3 class="font-bold text-white">Rychlý prodej</h3><button onclick="closeModal('modal-custom')"><i data-lucide="x" class="text-slate-500"></i></button></div><div class="text-right text-3xl font-mono text-cyan-400 mb-4 p-4 bg-slate-950 rounded-xl border border-slate-800"><span id="custom-input">0</span> Kč</div><div class="grid grid-cols-3 gap-2"><button onclick="addCustomNum(1)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">1</button><button onclick="addCustomNum(2)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">2</button><button onclick="addCustomNum(3)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">3</button><button onclick="addCustomNum(4)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">4</button><button onclick="addCustomNum(5)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">5</button><button onclick="addCustomNum(6)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">6</button><button onclick="addCustomNum(7)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">7</button><button onclick="addCustomNum(8)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">8</button><button onclick="addCustomNum(9)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">9</button><button onclick="clearCustomNum()" class="py-4 bg-red-900/20 text-red-500 rounded-lg font-bold">C</button><button onclick="addCustomNum(0)" class="py-4 bg-slate-800 rounded-lg text-xl font-bold text-white">0</button><button onclick="submitCustomAmount()" class="py-4 bg-cyan-600 text-black rounded-lg font-bold"><i data-lucide="plus"></i></button></div></div></div>
+
+    <div id="modal-editor" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[70] hidden"><div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl h-[85vh] flex flex-col shadow-2xl overflow-hidden"><div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-950"><h3 class="font-bold text-white">Editor Produktu</h3><button onclick="closeModal('modal-editor')" class="text-slate-500 hover:text-white"><i data-lucide="x"></i></button></div><div class="flex-1 overflow-y-auto p-6 space-y-6" id="editor-content"></div><div class="p-4 border-t border-slate-800 bg-slate-950 flex justify-end gap-3"><button onclick="closeModal('modal-editor')" class="px-6 py-2 text-slate-400 hover:text-white">Zrušit</button><button onclick="saveProduct()" class="px-6 py-2 bg-cyan-600 hover:bg-cyan-500 text-black font-bold rounded-lg shadow-lg shadow-cyan-900/20">Uložit produkt</button></div></div></div>
+
+    <div id="modal-success" class="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center z-[80] hidden"><div class="bg-slate-900 border border-green-500/30 rounded-2xl shadow-2xl w-full max-w-sm p-8 text-center"><div class="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4 text-green-500 border border-green-500/20"><i data-lucide="check" class="w-8 h-8"></i></div><h2 class="text-2xl font-bold text-white mb-1">Zaplaceno!</h2><div class="space-y-3 mt-6"><input id="email-input" type="email" placeholder="zakaznik@email.cz" class="w-full bg-slate-800 border border-slate-600 rounded-xl p-3 text-white text-center"><button onclick="sendEmail()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-white font-bold flex items-center justify-center gap-2"><i data-lucide="mail" class="w-4 h-4"></i> Odeslat účtenku</button><button onclick="closeModal('modal-success')" class="w-full py-3 bg-white hover:bg-gray-200 text-black rounded-xl font-bold">Další zákazník</button></div></div></div>
+
+    <!-- LOGIC -->
+    <script>
+        const STORAGE_KEYS = { INV: 'nox_inv', SALES: 'nox_sales', CONFIG: 'nox_conf' };
+        
+        // Default Inventory with new Scan items and Popcorn split
+        const defaultInventory = [
+            { 
+                id: 1, name: 'Fidget Ring', category: '3d', 
+                variants: [
+                    { id: 'v1', name: 'Černá (PLA)', price: 50, stock: 10, images: [] },
+                    { id: 'v2', name: 'Stříbrná (Silk)', price: 55, stock: 5, images: [] },
+                    { id: 'v3', name: 'Dual Modrá', price: 60, stock: 2, images: [] }
+                ] 
+            },
+            { 
+                id: 2, name: 'Popcorn - Miska', category: 'popcorn', 
+                variants: [
+                    { id: 'pm1', name: 'Slaný / Máslový', price: 50, stock: 100, images: [] },
+                    { id: 'pm2', name: 'Bacon & Cheese', price: 70, stock: 100, images: [] }
+                ] 
+            },
+            {
+                id: 3, name: '3D Skenování', category: 'scan',
+                variants: [
+                    { id: 's1', name: 'Hlava - Soubor', price: 200, stock: 9999, images: [] },
+                    { id: 's2', name: 'Hlava - Tisk Malý', price: 350, stock: 9999, images: [] },
+                    { id: 's3', name: 'Tělo - Soubor', price: 400, stock: 9999, images: [] },
+                    { id: 's4', name: 'Tělo - Tisk Malý', price: 500, stock: 9999, images: [] },
+                    { id: 's5', name: 'Tělo - Tisk Velký (18-20cm)', price: 700, stock: 9999, images: [] },
+                    { id: 's6', name: 'Tělo - Resin (Detail)', price: 1000, stock: 9999, images: [] }
+                ]
+            },
+            {
+                id: 4, name: 'Popcorn - Velký', category: 'popcorn',
+                variants: [
+                    { id: 'pv1', name: 'Slaný / Máslový', price: 120, stock: 100, images: [] },
+                    { id: 'pv2', name: 'Bacon & Cheese', price: 140, stock: 100, images: [] }
+                ] 
+            }
+        ];
+
+        let state = {
+            view: 'pos',
+            category: '3d',
+            inventory: [],
+            sales: [],
+            config: { shopName: 'NoxWorks', iban: '', qrColor: '#000000', qrEyeColor: '#000000', qrLogo: null, qrDotStyle: 'square' },
+            cart: [],
+            discount: 0,
+            tip: 0,
+            paymentMethod: 'cash',
+            tempProduct: null,
+            tempImageRef: null,
+            lastSale: null
+        };
+
+        // --- HELPER: Generate SPAY String ---
+        const generateCZQRString = (iban, amount, variableSymbol = '', message = '') => {
+            const accParams = `ACC:${iban}`;
+            const amParams = `AM:${Number(amount).toFixed(2)}`;
+            const ccParams = `CC:CZK`;
+            const msgParams = message ? `MSG:${message.substring(0, 60)}` : '';
+            const params = [accParams, amParams, ccParams, msgParams].filter(Boolean).join('*');
+            return `SPD*1.0*${params}`;
+        };
+
+        function loadState() {
+            const rawInv = localStorage.getItem(STORAGE_KEYS.INV);
+            let inv = rawInv ? JSON.parse(rawInv) : defaultInventory;
+            
+            // Ensure new structure exists if loading old data
+            const scanExists = inv.find(i => i.category === 'scan');
+            if (!scanExists) inv.push(defaultInventory.find(i => i.category === 'scan'));
+            
+            // Ensure both popcorn sizes exist
+            const popSmall = inv.find(i => i.name === 'Popcorn - Miska');
+            if (!popSmall && defaultInventory.find(i => i.name === 'Popcorn - Miska')) inv.push(defaultInventory.find(i => i.name === 'Popcorn - Miska'));
+            
+            const popLarge = inv.find(i => i.name === 'Popcorn - Velký');
+            if (!popLarge && defaultInventory.find(i => i.name === 'Popcorn - Velký')) inv.push(defaultInventory.find(i => i.name === 'Popcorn - Velký'));
+
+            inv = inv.map(p => {
+                if(p.variants) {
+                    p.variants.forEach(v => {
+                        if(v.images) {
+                            v.images = v.images.map(img => {
+                                if(typeof img === 'string') return { src: img, scale: 1, x: 50, y: 50 };
+                                return img;
+                            });
+                        } else { v.images = []; }
+                    });
+                }
+                return p;
+            });
+
+            state.inventory = inv;
+            state.sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES)) || [];
+            state.config = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG)) || { shopName: 'NoxWorks', iban: '', qrColor: '#000000', qrEyeColor: '#000000', qrLogo: null, qrDotStyle: 'square' };
+            
+            if(!state.config.qrColor) state.config.qrColor = '#000000';
+            if(!state.config.qrEyeColor) state.config.qrEyeColor = state.config.qrColor;
+            if(!state.config.qrDotStyle) state.config.qrDotStyle = 'square';
+        }
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEYS.INV, JSON.stringify(state.inventory));
+            localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
+            render();
+        }
+
+        function resetSalesData() {
+            if(confirm("Opravdu chceš vymazat historii prodejů a tržby? Sklad a produkty zůstanou.")) {
+                state.sales = [];
+                saveState();
+                alert("Tržby byly resetovány.");
+            }
+        }
+
+        function switchView(v) {
+            state.view = v;
+            document.getElementById('view-pos').classList.toggle('hidden', v !== 'pos');
+            document.getElementById('view-pos').classList.toggle('flex', v === 'pos');
+            document.getElementById('view-admin').classList.toggle('hidden', v !== 'admin');
+            
+            if (v === 'pos') {
+                document.getElementById('btn-pos').className = "px-4 py-2 rounded-lg text-sm font-bold transition-all bg-slate-800 text-cyan-400 shadow-sm";
+                document.getElementById('btn-admin').className = "px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-300";
+            } else {
+                document.getElementById('btn-admin').className = "px-4 py-2 rounded-lg text-sm font-bold transition-all bg-slate-800 text-white shadow-sm";
+                document.getElementById('btn-pos').className = "px-4 py-2 rounded-lg text-sm font-bold transition-all text-slate-500 hover:text-slate-300";
+                renderAdmin();
+            }
+        }
+
+        function setCategory(cat) {
+            state.category = cat;
+            const btns = ['cat-3d', 'cat-pop', 'cat-scan'];
+            btns.forEach(id => {
+                document.getElementById(id).className = "px-3 py-2 rounded-xl text-sm font-bold border border-transparent text-slate-500 hover:text-slate-300";
+            });
+            if(cat === '3d') document.getElementById('cat-3d').className = "px-3 py-2 rounded-xl text-sm font-bold border bg-cyan-950/30 border-cyan-900 text-cyan-400";
+            if(cat === 'popcorn') document.getElementById('cat-pop').className = "px-3 py-2 rounded-xl text-sm font-bold border bg-yellow-950/30 border-yellow-900 text-yellow-500";
+            if(cat === 'scan') document.getElementById('cat-scan').className = "px-3 py-2 rounded-xl text-sm font-bold border bg-purple-950/30 border-purple-900 text-purple-400 flex items-center gap-1";
+            renderCatalog();
+        }
+
+        function getDiscountedPrice(price) {
+            if (state.discount === 0) return price;
+            return Math.round(price * (1 - state.discount / 100));
+        }
+
+        function renderCatalog(filter = '') {
+            const grid = document.getElementById('catalog-grid');
+            grid.innerHTML = '';
+            const items = state.inventory.filter(i => i.category === state.category && i.name.toLowerCase().includes(filter.toLowerCase()));
+
+            items.forEach(item => {
+                const totalStock = item.variants.reduce((a,b) => a + Number(b.stock), 0);
+                const prices = item.variants.map(v => Number(v.price));
+                const minPrice = Math.min(...prices);
+                const isPopcorn = item.category === 'popcorn';
+                const isScan = item.category === 'scan';
+                
+                let coverImg = null;
+                if (item.coverImage) {
+                    coverImg = item.coverImage;
+                } else {
+                    const firstVarWithImg = item.variants.find(v => v.images && v.images.length > 0);
+                    if(firstVarWithImg) coverImg = firstVarWithImg.images[0];
+                }
+
+                let cardClass = 'bg-slate-900 border-slate-800 hover:border-slate-600 hover:shadow-xl';
+                if(!isScan && totalStock === 0) cardClass = 'opacity-50 grayscale bg-slate-950 border-slate-800';
+                
+                let badgeClass = 'bg-slate-950/90 border-slate-700 text-cyan-400';
+                if(isPopcorn) badgeClass = 'bg-yellow-950/90 border-yellow-900 text-yellow-500';
+                if(isScan) badgeClass = 'bg-purple-950/90 border-purple-900 text-purple-400';
+
+                let icon = '<i data-lucide="box" class="w-10 h-10 text-cyan-900/50"></i>';
+                if(isPopcorn) icon = '<i data-lucide="corn" class="w-10 h-10 text-yellow-600/50"></i>';
+                if(isScan) icon = '<i data-lucide="scan-face" class="w-10 h-10 text-purple-600/50"></i>';
+
+                let imgHtml = icon;
+                if (coverImg) {
+                    const style = `object-position: ${coverImg.x}% ${coverImg.y}%; transform: scale(${coverImg.scale});`;
+                    imgHtml = `<img src="${coverImg.src}" class="w-full h-full object-cover transition-transform duration-700" style="${style}">`;
+                }
+
+                const el = document.createElement('button');
+                el.className = `group relative flex flex-col h-56 rounded-2xl overflow-hidden border transition-all duration-300 active:scale-95 ${cardClass}`;
+                el.onclick = () => openVariantModal(item);
+                
+                let stockLabel = `${totalStock} ks`;
+                let stockClass = totalStock < 5 ? 'bg-orange-950 text-orange-500' : 'bg-slate-800 text-slate-400';
+                if(totalStock === 0) { stockLabel = 'VYPRODÁNO'; stockClass = 'bg-red-950 text-red-500'; }
+                if(isScan) { stockLabel = ''; stockClass = 'bg-transparent'; }
+
+                el.innerHTML = `
+                    <div class="h-32 w-full bg-slate-950 flex items-center justify-center overflow-hidden relative">
+                        ${imgHtml}
+                        <div class="absolute bottom-2 right-2 backdrop-blur-sm font-bold px-3 py-1 rounded-full border text-sm flex gap-2 shadow-lg ${badgeClass}">
+                            ${state.discount > 0 ? `<span class="text-red-500 line-through text-xs self-center">-${state.discount}%</span>` : ''}
+                            <span>${getDiscountedPrice(minPrice)}${prices.length > 1 || Math.max(...prices) > minPrice ? '+' : ''} Kč</span>
+                        </div>
+                    </div>
+                    <div class="p-3 flex-1 w-full flex flex-col text-left">
+                        <h3 class="font-bold text-gray-200 truncate text-base">${item.name}</h3>
+                        <div class="flex justify-between items-end mt-auto">
+                            <div class="text-xs text-slate-500">${item.variants.length} var.</div>
+                            ${isScan ? '' : `<span class="text-[10px] font-bold px-2 py-1 rounded-full ${stockClass}">${stockLabel}</span>`}
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(el);
+            });
+            lucide.createIcons();
+        }
+
+        function openVariantModal(item) {
+            const modal = document.getElementById('modal-variant');
+            const content = document.getElementById('modal-variant-content');
+            const list = document.getElementById('variant-list');
+            document.getElementById('variant-title').innerText = item.name;
+            list.innerHTML = '';
+
+            const isScan = item.category === 'scan';
+
+            item.variants.forEach(v => {
+                const price = getDiscountedPrice(v.price);
+                const outStock = !isScan && v.stock <= 0;
+                const btn = document.createElement('button');
+                btn.className = `flex items-center gap-4 p-3 rounded-xl border text-left transition-all ${outStock ? 'bg-slate-900 border-slate-800 opacity-50' : 'bg-slate-800 border-slate-700 hover:border-cyan-500 hover:bg-slate-700'}`;
+                btn.disabled = outStock;
+                btn.onclick = () => { addToCart(item, v); closeModal('modal-variant'); };
+                
+                let imgHtml = '<i data-lucide="box" class="text-slate-600"></i>';
+                if(v.images && v.images.length > 0) {
+                    const img = v.images[0];
+                    const style = `object-position: ${img.x}% ${img.y}%; transform: scale(${img.scale});`;
+                    imgHtml = `<img src="${img.src}" class="w-full h-full object-cover" style="${style}">`;
+                }
+
+                let stockText = `Skladem: ${v.stock} ks`;
+                let stockClass = v.stock < 3 ? 'text-orange-400' : 'text-slate-400';
+                if(outStock) { stockText = 'VYPRODÁNO'; stockClass = 'text-red-500'; }
+                if(isScan) { stockText = 'Služba'; stockClass = 'text-purple-400'; }
+
+                btn.innerHTML = `
+                    <div class="w-16 h-16 bg-slate-950 rounded-lg border border-slate-800 flex items-center justify-center overflow-hidden shrink-0">${imgHtml}</div>
+                    <div class="flex-1">
+                        <div class="font-bold text-white">${v.name}</div>
+                        <div class="text-xs font-mono ${stockClass}">${stockText}</div>
+                    </div>
+                    <div class="text-right">
+                        ${state.discount > 0 ? `<div class="text-xs text-red-400 line-through">${v.price}</div>` : ''}
+                        <div class="font-bold text-cyan-400 text-lg">${price} Kč</div>
+                    </div>
+                `;
+                list.appendChild(btn);
+            });
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 10);
+            lucide.createIcons();
+        }
+
+        function addToCart(product, variant, customPrice = null) {
+            const cartId = variant.id;
+            const price = customPrice !== null ? customPrice : getDiscountedPrice(variant.price);
+            const isCustom = customPrice !== null;
+
+            const existing = state.cart.find(c => c.cartId === cartId);
+            if (existing) {
+                existing.count++;
+            } else {
+                state.cart.push({
+                    cartId,
+                    productId: product.id,
+                    variantId: variant.id,
+                    name: product.name,
+                    variantName: variant.name,
+                    category: product.category,
+                    price,
+                    count: 1,
+                    image: variant.images?.[0],
+                    isCustom
+                });
+            }
+            renderCart();
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cart-items');
+            container.innerHTML = '';
+            let total = 0;
+
+            state.cart.forEach(item => {
+                total += item.price * item.count;
+                const el = document.createElement('div');
+                el.className = "flex gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800 group relative";
+                
+                let imgHtml = '<i data-lucide="box" class="w-4 h-4 text-slate-600"></i>';
+                if(item.image) {
+                    const style = `object-position: ${item.image.x}% ${item.image.y}%; transform: scale(${item.image.scale});`;
+                    imgHtml = `<img src="${item.image.src}" class="w-full h-full object-cover" style="${style}">`;
+                }
+                
+                el.innerHTML = `
+                    <div class="w-12 h-12 bg-slate-900 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">${imgHtml}</div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-bold text-sm truncate text-slate-200">${item.name}</div>
+                        <div class="text-xs text-slate-500 truncate">${item.variantName}</div>
+                        <div class="text-xs text-cyan-500 font-mono mt-1">${item.price} Kč</div>
+                    </div>
+                    <div class="flex flex-col items-end justify-between py-1">
+                        <button onclick="updateCart('${item.cartId}', -999)" class="text-slate-600 hover:text-red-400 absolute top-2 right-2"><i data-lucide="x" class="w-3 h-3"></i></button>
+                        <div class="flex items-center gap-2 bg-slate-900 rounded px-1 border border-slate-800 mt-auto">
+                            <button onclick="updateCart('${item.cartId}', -1)" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-white">-</button>
+                            <span class="text-xs font-bold w-4 text-center text-white">${item.count}</span>
+                            <button onclick="updateCart('${item.cartId}', 1)" class="w-6 h-6 flex items-center justify-center text-slate-400 hover:text-white">+</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+
+            if (state.cart.length === 0) {
+                container.innerHTML = `<div class="h-40 flex flex-col items-center justify-center text-slate-700"><i data-lucide="shopping-cart" class="mb-2 opacity-50 w-8 h-8"></i><span class="text-xs">Prázdný košík</span></div>`;
+            }
+
+            document.getElementById('cart-total').innerText = (total + state.tip) + " Kč";
+            document.getElementById('btn-pay').disabled = state.cart.length === 0;
+            lucide.createIcons();
+        }
+
+        function updateCart(id, delta) {
+            const idx = state.cart.findIndex(c => c.cartId === id);
+            if (idx === -1) return;
+            
+            const item = state.cart[idx];
+            
+            if (delta === -999) {
+                state.cart.splice(idx, 1);
+            } else {
+                if (!item.isCustom && item.category !== 'scan') {
+                    const prod = state.inventory.find(p => p.id === item.productId);
+                    const vari = prod.variants.find(v => v.id === item.variantId);
+                    if (item.count + delta > vari.stock) return; 
+                }
+                item.count += delta;
+                if (item.count <= 0) state.cart.splice(idx, 1);
+            }
+            renderCart();
+        }
+
+        function clearCart() { state.cart = []; state.tip = 0; renderCart(); }
+
+        function openPayment() {
+            state.tip = 0; renderPaymentModal();
+            document.getElementById('modal-payment').classList.remove('hidden');
+        }
+        function addTip(amount) { state.tip += amount; renderPaymentModal(); }
+        function resetTip() { state.tip = 0; renderPaymentModal(); }
+        function setPaymentMethod(method) { state.paymentMethod = method; renderPaymentModal(); }
+
+        function renderPaymentModal() {
+            const subtotal = state.cart.reduce((a,b) => a + (b.price * b.count), 0);
+            const total = subtotal + state.tip;
+            document.getElementById('pay-total').innerText = total;
+            document.getElementById('pay-tip-val').innerText = state.tip > 0 ? `+${state.tip} Kč` : '';
+
+            const btnCash = document.getElementById('btn-method-cash');
+            const btnQr = document.getElementById('btn-method-qr');
+            const contentCash = document.getElementById('pay-content-cash');
+            const contentQr = document.getElementById('pay-content-qr');
+            const btnFinish = document.getElementById('btn-finish-sale');
+
+            if (state.paymentMethod === 'cash') {
+                btnCash.className = "px-6 py-2 rounded-lg text-sm font-bold transition-all bg-green-600 text-white shadow-lg";
+                btnQr.className = "px-6 py-2 rounded-lg text-sm font-bold transition-all text-slate-400 hover:text-white";
+                contentCash.classList.remove('hidden');
+                contentQr.classList.add('hidden');
+                btnFinish.innerText = "POTVRDIT HOTOVOST";
+                btnFinish.className = "w-full max-w-xs py-4 rounded-xl font-bold text-lg mt-auto shadow-xl transition-transform active:scale-95 bg-green-600 text-white";
+            } else {
+                btnQr.className = "px-6 py-2 rounded-lg text-sm font-bold transition-all bg-cyan-600 text-white shadow-lg";
+                btnCash.className = "px-6 py-2 rounded-lg text-sm font-bold transition-all text-slate-400 hover:text-white";
+                contentCash.classList.add('hidden');
+                contentQr.classList.remove('hidden');
+                
+                // --- QR CODE GENERATION WITH LIBRARY ---
+                const itemsList = state.cart.map(i => {
+                    const itemName = (i.category === 'scan' || i.name === 'Fidget Ring') ? i.variantName : i.name;
+                    return `${i.count}x ${itemName}`;
+                }).join(', ');
+                const qrMsg = `${state.config.shopName}: ${itemsList}`;
+                const qrString = generateCZQRString(state.config.iban, total, '', qrMsg);
+                
+                // Clear previous QR
+                const container = document.getElementById('qr-container');
+                container.innerHTML = '';
+                
+                // Options for QRCodeStyling
+                const qrCode = new QRCodeStyling({
+                    width: 300,
+                    height: 300,
+                    data: qrString,
+                    image: state.config.qrLogo,
+                    dotsOptions: {
+                        color: state.config.qrColor,
+                        type: state.config.qrDotStyle || 'square'
+                    },
+                    cornersSquareOptions: {
+                        color: state.config.qrEyeColor || state.config.qrColor,
+                        type: 'extra-rounded'
+                    },
+                    cornersDotOptions: {
+                        color: state.config.qrEyeColor || state.config.qrColor,
+                        type: 'dot'
+                    },
+                    backgroundOptions: {
+                        color: "#ffffff",
+                    },
+                    imageOptions: {
+                        crossOrigin: "anonymous",
+                        margin: 10
+                    }
+                });
+                
+                try {
+                    qrCode.append(container);
+                } catch(e) {
+                    console.error("QR generation failed", e);
+                    container.innerText = "Chyba QR kódu";
+                }
+
+                document.getElementById('pay-iban').innerText = state.config.iban || 'Chybí IBAN!';
+                btnFinish.innerText = "POTVRDIT PLATBU";
+                btnFinish.className = "w-full max-w-xs py-4 rounded-xl font-bold text-lg mt-auto shadow-xl transition-transform active:scale-95 bg-cyan-600 text-black";
+            }
+        }
+
+        function calcReturn(amount) {
+            const subtotal = state.cart.reduce((a,b) => a + (b.price * b.count), 0);
+            const total = subtotal + state.tip;
+            alert(`Vrátit: ${amount - total} Kč`);
+        }
+
+        function finishSale() {
+            const subtotal = state.cart.reduce((a,b) => a + (b.price * b.count), 0);
+            const total = subtotal + state.tip;
+            const sale = { id: Date.now(), timestamp: new Date().toISOString(), items: [...state.cart], total, tip: state.tip, method: state.paymentMethod };
+
+            state.cart.forEach(cItem => {
+                if (!cItem.isCustom && cItem.category !== 'scan') {
+                    const prod = state.inventory.find(p => p.id === cItem.productId); // FIX: cItem not item
+                    if(prod) {
+                       const vari = prod.variants.find(v => v.id === cItem.variantId);
+                       if(vari) vari.stock = Math.max(0, vari.stock - cItem.count);
+                    }
+                }
+            });
+
+            state.sales.unshift(sale);
+            state.lastSale = sale;
+            state.cart = []; state.tip = 0;
+            saveState();
+            closeModal('modal-payment');
+            document.getElementById('modal-success').classList.remove('hidden');
+        }
+
+        // --- ADMIN RENDER ---
+        function renderAdmin() {
+            // Stats & Inventory Value
+            let inventoryValue = 0;
+            let stockCount = 0;
+            state.inventory.forEach(p => {
+                if (p.category !== 'scan' && p.category !== 'popcorn') { 
+                    p.variants.forEach(v => {
+                        inventoryValue += (Number(v.price) || 0) * (Number(v.stock) || 0);
+                        stockCount += (Number(v.stock) || 0);
+                    });
+                }
+            });
+
+            const totalRev = state.sales.reduce((a,b) => a + b.total, 0);
+            const totalItemsSold = state.sales.reduce((a,b) => a + b.items.reduce((acc, i) => acc + i.count, 0), 0);
+
+            // Product Analysis
+            const productStats = {}; 
+            state.inventory.forEach(p => {
+                let pStockVal = 0;
+                let pStockCount = 0;
+                if(p.category !== 'scan') {
+                    p.variants.forEach(v => {
+                        pStockVal += (Number(v.price) * Number(v.stock));
+                        pStockCount += Number(v.stock);
+                    });
+                }
+                productStats[p.id] = {
+                    name: p.name,
+                    sold: 0,
+                    stock: p.category === 'scan' ? '∞' : pStockCount,
+                    stockVal: p.category === 'scan' ? '-' : pStockVal,
+                    isProduct: true
+                };
+            });
+
+            state.sales.forEach(sale => {
+                sale.items.forEach(item => {
+                    if(item.productId === 'custom') return;
+                    if(productStats[item.productId]) {
+                        productStats[item.productId].sold += item.count;
+                    }
+                });
+            });
+
+            const sortedStats = Object.values(productStats).sort((a,b) => b.sold - a.sold);
+
+            // DOM Updates
+            document.getElementById('stats-revenue').innerText = totalRev + " Kč";
+            document.getElementById('stats-inventory-value').innerText = inventoryValue + " Kč";
+            document.getElementById('stats-stock-count').innerText = stockCount;
+            document.getElementById('stats-sold-count').innerText = totalItemsSold;
+
+            document.getElementById('conf-name').value = state.config.shopName;
+            document.getElementById('conf-iban').value = state.config.iban;
+            document.getElementById('conf-qr-color').value = state.config.qrColor;
+            document.getElementById('conf-qr-eye-color').value = state.config.qrEyeColor;
+            document.getElementById('conf-qr-style').value = state.config.qrDotStyle;
+            document.getElementById('admin-current-discount').innerText = state.discount + "%";
+            
+            // Render Logo Preview
+            const logoPrev = document.getElementById('conf-qr-logo-preview');
+            const logoPlace = document.getElementById('conf-qr-logo-placeholder');
+            if(state.config.qrLogo) {
+                logoPrev.src = state.config.qrLogo;
+                logoPrev.classList.remove('hidden');
+                logoPlace.classList.add('hidden');
+            } else {
+                logoPrev.classList.add('hidden');
+                logoPlace.classList.remove('hidden');
+            }
+
+            // Render Analysis Table
+            const analysisList = document.getElementById('analysis-list');
+            analysisList.innerHTML = '';
+            sortedStats.forEach(stat => {
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-800/30";
+                row.innerHTML = `
+                    <td class="p-4 font-bold text-white">${stat.name}</td>
+                    <td class="p-4 text-cyan-400 font-mono">${stat.sold}</td>
+                    <td class="p-4 text-slate-400 font-mono">${stat.stock}</td>
+                    <td class="p-4 text-right text-green-400 font-mono">${stat.stockVal !== '-' ? stat.stockVal + ' Kč' : '-'}</td>
+                `;
+                analysisList.appendChild(row);
+            });
+
+            // Inventory List
+            const invList = document.getElementById('inventory-list');
+            invList.innerHTML = '';
+            state.inventory.forEach(p => {
+                const div = document.createElement('div');
+                div.className = "p-4 hover:bg-slate-800/30 transition-colors";
+                div.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="font-bold text-slate-200">${p.name} <span class="text-xs font-normal text-slate-500 ml-2 bg-slate-950 px-2 py-0.5 rounded-full border border-slate-800">${p.category}</span></div>
+                        <div class="flex gap-2">
+                            <button onclick='editProduct(${p.id})' class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded-lg border border-slate-700">Upravit</button>
+                            <button onclick='deleteProduct(${p.id})' class="text-xs text-slate-600 hover:text-red-500 px-2 py-1">Smazat</button>
+                        </div>
+                    </div>
+                    <div class="grid gap-2">
+                        ${p.variants.map(v => `
+                            <div class="flex items-center text-sm text-slate-400 pl-4 border-l-2 border-slate-800">
+                                <span class="w-40 truncate">${v.name}</span>
+                                <span class="w-24 font-mono text-slate-300">${v.price} Kč</span>
+                                <span class="font-mono ${p.category==='scan' ? 'text-purple-400' : (v.stock===0?'text-red-500':'text-slate-500')}">
+                                    ${p.category==='scan' ? 'Služba' : v.stock + ' ks'}
+                                </span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                invList.appendChild(div);
+            });
+
+            // History List
+            const histList = document.getElementById('history-list');
+            histList.innerHTML = '';
+            state.sales.forEach(s => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/30";
+                const itemsStr = s.items.map(i => `<div class="flex gap-2 text-xs mb-1"><span class="text-slate-300 font-bold">${i.count}x</span><span>${i.name}</span></div>`).join('');
+                tr.innerHTML = `
+                    <td class="p-4 text-slate-500 font-mono text-xs">${new Date(s.timestamp).toLocaleTimeString()}</td>
+                    <td class="p-4">${itemsStr}</td>
+                    <td class="p-4 font-bold text-white">${s.total} Kč</td>
+                    <td class="p-4 text-right"><button onclick="refundSale(${s.id})" class="text-xs bg-red-900/10 text-red-500 border border-red-900/30 px-3 py-1.5 rounded hover:bg-red-900/20 transition-colors">VRÁTIT</button></td>
+                `;
+                histList.appendChild(tr);
+            });
+        }
+
+        function updateConfig(key, val) { state.config[key] = val; saveState(); }
+        
+        function handleQrLogoUpload(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                state.config.qrLogo = e.target.result;
+                saveState();
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function removeQrLogo() {
+            state.config.qrLogo = null;
+            saveState();
+        }
+
+        function setAdminDiscount(val) {
+            const discount = parseInt(val);
+            if (!isNaN(discount) && discount >= 0 && discount <= 100) {
+                state.discount = discount;
+                const badge = document.getElementById('discount-badge');
+                if (state.discount > 0) { 
+                    badge.classList.remove('hidden'); 
+                    badge.classList.add('flex'); 
+                    document.getElementById('discount-val').innerText = state.discount; 
+                } else { 
+                    badge.classList.add('hidden'); 
+                    badge.classList.remove('flex'); 
+                }
+                
+                document.getElementById('admin-current-discount').innerText = state.discount + "%";
+                renderCatalog(); // Refresh prices
+            }
+        }
+
+        function createProduct() {
+            state.tempProduct = { id: Date.now(), name: '', category: '3d', variants: [{ id: `v-${Date.now()}`, name: 'Standard', price: 0, stock: 0, images: [] }] };
+            renderEditor();
+            document.getElementById('modal-editor').classList.remove('hidden');
+        }
+
+        function editProduct(id) {
+            const prod = state.inventory.find(p => p.id === id);
+            state.tempProduct = JSON.parse(JSON.stringify(prod));
+            renderEditor();
+            document.getElementById('modal-editor').classList.remove('hidden');
+        }
+
+        function renderEditor() {
+            const p = state.tempProduct;
+            const content = document.getElementById('editor-content');
+            content.innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="text-xs text-slate-500 uppercase font-bold">Název</label><input value="${p.name}" onchange="state.tempProduct.name = this.value" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white mt-1"></div>
+                    <div><label class="text-xs text-slate-500 uppercase font-bold">Kategorie</label><select onchange="state.tempProduct.category = this.value" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white mt-1"><option value="3d" ${p.category==='3d'?'selected':''}>3D Tisk</option><option value="popcorn" ${p.category==='popcorn'?'selected':''}>Popcorn</option><option value="scan" ${p.category==='scan'?'selected':''}>Skenování</option></select></div>
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-3"><label class="text-xs text-slate-500 uppercase font-bold">Varianty</label><div class="flex gap-2"><button onclick="sortVariantsByPrice()" class="text-xs bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded-lg font-bold flex items-center gap-1"><i data-lucide="arrow-up-down" class="w-3 h-3"></i> Cena</button><button onclick="addEditorVariant()" class="text-xs bg-slate-800 hover:bg-slate-700 text-cyan-400 px-3 py-1 rounded-lg font-bold flex items-center gap-1"><i data-lucide="plus" class="w-3 h-3"></i> Přidat</button></div></div>
+                    <div class="space-y-3" id="editor-variants"></div>
+                </div>
+            `;
+
+            const vContainer = document.getElementById('editor-variants');
+            p.variants.forEach((v, idx) => {
+                const div = document.createElement('div');
+                div.className = "bg-slate-950 border border-slate-800 rounded-xl p-4 relative group";
+                div.setAttribute('draggable', 'true');
+                div.setAttribute('ondragstart', `onVariantDragStart(event, ${idx})`);
+                div.setAttribute('ondragover', `onVariantDragOver(event)`);
+                div.setAttribute('ondrop', `onVariantDrop(event, ${idx})`);
+
+                const imgHtml = v.images.map((img, i) => `
+                    <div class="w-16 h-16 rounded bg-slate-900 border border-slate-800 shrink-0 overflow-hidden relative group/img">
+                        <img src="${img.src}" class="w-full h-full object-cover" style="object-position: ${img.x}% ${img.y}%; transform: scale(${img.scale});">
+                        <button onclick="removeEditorImage(${idx}, ${i})" class="absolute top-0 right-0 bg-black/50 p-1 text-red-500 opacity-0 group-hover/img:opacity-100 hover:bg-black"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                        <button onclick="openImageTweak(${idx}, ${i})" class="absolute bottom-0 left-0 w-full bg-black/50 text-xs text-white p-1 opacity-0 group-hover/img:opacity-100 hover:bg-cyan-900/80 text-center"><i data-lucide="pencil" class="w-3 h-3 inline"></i></button>
+                    </div>
+                `).join('');
+
+                div.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                        <div class="absolute left-2 top-2 cursor-move text-slate-600 hover:text-white"><i data-lucide="grip-vertical" class="w-4 h-4"></i></div>
+                        <div class="md:col-span-3 ml-4">
+                            <div class="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
+                                ${imgHtml}
+                                <label class="w-16 h-16 rounded bg-slate-900 border border-slate-800 shrink-0 flex items-center justify-center cursor-pointer hover:border-cyan-500 text-slate-500 hover:text-cyan-500 transition-colors"><i data-lucide="image-plus"></i><input type="file" accept="image/*" class="hidden" onchange="uploadEditorImage(this, ${idx})"></label>
+                            </div>
+                        </div>
+                        <div class="md:col-span-4"><label class="text-[10px] text-slate-600">Název</label><input value="${v.name}" onchange="state.tempProduct.variants[${idx}].name = this.value" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white"></div>
+                        <div class="md:col-span-2"><label class="text-[10px] text-slate-600">Cena</label><input type="number" value="${v.price}" onchange="state.tempProduct.variants[${idx}].price = Number(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white"></div>
+                        <div class="md:col-span-2"><label class="text-[10px] text-slate-600">Sklad</label><input type="number" value="${v.stock}" onchange="state.tempProduct.variants[${idx}].stock = Number(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-sm text-white"></div>
+                        <div class="md:col-span-1 flex justify-end pt-5"><button onclick="removeEditorVariant(${idx})" class="text-slate-600 hover:text-red-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
+                    </div>
+                `;
+                vContainer.appendChild(div);
+            });
+            lucide.createIcons();
+        }
+
+        function openImageTweak(vIdx, imgIdx) {
+            const imgData = state.tempProduct.variants[vIdx].images[imgIdx];
+            state.tempImageRef = { vIdx, imgIdx, data: JSON.parse(JSON.stringify(imgData)) }; 
+            
+            document.getElementById('tweak-preview').src = imgData.src;
+            document.getElementById('tweak-scale').value = imgData.scale;
+            document.getElementById('tweak-x').value = imgData.x;
+            document.getElementById('tweak-y').value = imgData.y;
+            
+            updateTweakPreview();
+            document.getElementById('modal-image-tweak').classList.remove('hidden');
+        }
+
+        function updateTweakPreview() {
+            const scale = document.getElementById('tweak-scale').value;
+            const x = document.getElementById('tweak-x').value;
+            const y = document.getElementById('tweak-y').value;
+            
+            const img = document.getElementById('tweak-preview');
+            img.style.transform = `scale(${scale})`;
+            img.style.objectPosition = `${x}% ${y}%`;
+
+            document.getElementById('tweak-val-scale').innerText = scale + 'x';
+            document.getElementById('tweak-val-x').innerText = x + '%';
+            document.getElementById('tweak-val-y').innerText = y + '%';
+        }
+
+        function saveImageTweak() {
+            const ref = state.tempImageRef;
+            const target = state.tempProduct.variants[ref.vIdx].images[ref.imgIdx];
+            target.scale = document.getElementById('tweak-scale').value;
+            target.x = document.getElementById('tweak-x').value;
+            target.y = document.getElementById('tweak-y').value;
+            
+            renderEditor();
+            closeModal('modal-image-tweak');
+        }
+
+        function setAsCover() {
+            const ref = state.tempImageRef;
+            const currentImg = state.tempProduct.variants[ref.vIdx].images[ref.imgIdx];
+            state.tempProduct.coverImage = JSON.parse(JSON.stringify(currentImg));
+            state.tempProduct.coverImage.scale = document.getElementById('tweak-scale').value;
+            state.tempProduct.coverImage.x = document.getElementById('tweak-x').value;
+            state.tempProduct.coverImage.y = document.getElementById('tweak-y').value;
+            closeModal('modal-image-tweak');
+        }
+
+        let draggedVariantIndex = null;
+        function onVariantDragStart(e, idx) { draggedVariantIndex = idx; e.dataTransfer.effectAllowed = 'move'; }
+        function onVariantDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+        function onVariantDrop(e, targetIdx) {
+            e.preventDefault();
+            if (draggedVariantIndex === null || draggedVariantIndex === targetIdx) return;
+            const variants = state.tempProduct.variants;
+            const movedItem = variants.splice(draggedVariantIndex, 1)[0];
+            variants.splice(targetIdx, 0, movedItem);
+            draggedVariantIndex = null;
+            renderEditor();
+        }
+
+        function sortVariantsByPrice() { state.tempProduct.variants.sort((a, b) => a.price - b.price); renderEditor(); }
+        function addEditorVariant() { state.tempProduct.variants.push({ id: `v-${Date.now()}`, name: 'Nová', price: 0, stock: 0, images: [] }); renderEditor(); }
+        function removeEditorVariant(idx) { state.tempProduct.variants.splice(idx, 1); renderEditor(); }
+        function removeEditorImage(vIdx, imgIdx) { state.tempProduct.variants[vIdx].images.splice(imgIdx, 1); renderEditor(); }
+        
+        function uploadEditorImage(input, vIdx) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                state.tempProduct.variants[vIdx].images.push({ src: e.target.result, scale: 1, x: 50, y: 50 });
+                renderEditor();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveProduct() {
+            const existingIdx = state.inventory.findIndex(p => p.id === state.tempProduct.id);
+            if(existingIdx > -1) state.inventory[existingIdx] = state.tempProduct;
+            else state.inventory.push(state.tempProduct);
+            saveState();
+            closeModal('modal-editor');
+        }
+
+        function deleteProduct(id) {
+            if(confirm('Opravdu smazat?')) { state.inventory = state.inventory.filter(p => p.id !== id); saveState(); }
+        }
+
+        function refundSale(id) {
+            if(!confirm('Stornovat prodej? Zboží se vrátí na sklad.')) return;
+            const saleIdx = state.sales.findIndex(s => s.id === id);
+            if (saleIdx === -1) return;
+            const sale = state.sales[saleIdx];
+            sale.items.forEach(item => {
+                if (!item.isCustom && item.category !== 'scan') {
+                    const prod = state.inventory.find(p => p.id === item.productId);
+                    if (prod) {
+                        const vari = prod.variants.find(v => v.id === item.variantId);
+                        if (vari) vari.stock = Number(vari.stock) + item.count;
+                    }
+                }
+            });
+            state.sales.splice(saleIdx, 1);
+            saveState();
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+            const el = document.createElement('a');
+            el.href = dataStr; el.download = "noxworks_zaloha.json"; el.click();
+        }
+        function importData(input) {
+            const file = input.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if(confirm('Přepsat data?')) {
+                    const loaded = JSON.parse(e.target.result);
+                    state.inventory = loaded.inventory || state.inventory;
+                    state.sales = loaded.sales || [];
+                    state.config = loaded.config || state.config;
+                    saveState();
+                    alert('Hotovo');
+                }
+            };
+            reader.readAsText(file);
+        }
+        function downloadCSV() {
+            let csv = "Datum,Cas,Polozky,Cena\n";
+            state.sales.forEach(s => {
+                const items = s.items.map(i => `${i.count}x ${i.name}`).join('; ');
+                csv += `${new Date(s.timestamp).toLocaleDateString()},${new Date(s.timestamp).toLocaleTimeString()},"${items}",${s.total}\n`;
+            });
+            const el = document.createElement('a'); el.href = 'data:text/csv;charset=utf-8,' + encodeURI(csv); el.download = 'noxworks_prodeje.csv'; el.click();
+        }
+
+        function handleSearch(val) {
+            const match = val.match(/^(?:akce\s*|")?(\d+)(?:")?$/i);
+            if (match) {
+                const amount = parseInt(match[1]);
+                setAdminDiscount(amount);
+                document.getElementById('search-input').value = '';
+                return;
+            }
+            if (val.toLowerCase() === 'reset' || val.toLowerCase() === '"reset"') {
+                setAdminDiscount(0);
+                document.getElementById('search-input').value = '';
+                return;
+            }
+            renderCatalog(val);
+        }
+
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function openCustomAmount() { document.getElementById('custom-input').innerText = '0'; customInputStr = ''; document.getElementById('modal-custom').classList.remove('hidden'); }
+        let customInputStr = '';
+        function addCustomNum(n) { customInputStr += n; document.getElementById('custom-input').innerText = customInputStr; }
+        function clearCustomNum() { customInputStr = ''; document.getElementById('custom-input').innerText = '0'; }
+        function submitCustomAmount() {
+            if(customInputStr) {
+                const price = parseInt(customInputStr);
+                addToCart({ id: 'custom', name: 'Rychlý prodej', category: 'custom' }, { id: `c-${Date.now()}`, name: 'Položka', price, stock: 9999 }, price);
+                closeModal('modal-custom');
+            }
+        }
+        function sendEmail() {
+            const email = document.getElementById('email-input').value;
+            if(!email || !state.lastSale) return;
+            const items = state.lastSale.items.map(i => `${i.count}x ${i.name} (${i.price} Kc)`).join('\n');
+            window.open(`mailto:${email}?subject=Uctenka&body=${encodeURIComponent(items)}`);
+            closeModal('modal-success');
+        }
+
+        function render() {
+            if(state.view === 'pos') { renderCatalog(); renderCart(); } else { renderAdmin(); }
+        }
+
+        loadState();
+        render();
+        lucide.createIcons();
+
+    </script>
+</body>
+</html>
